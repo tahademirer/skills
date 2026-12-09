@@ -20,6 +20,7 @@ GOAL_RE = re.compile(r"^\*\*Goal:\*\*\s*(.+?)\s*$")
 H1_RE = re.compile(r"^#\s+(.+?)\s*$")
 BLOCK_RE = re.compile(r"^>\s*\*\*Blocked:\*\*\s*(T[0-9]+[A-Za-z]?(?:\.[0-9]+)?)\s*[—\-:]?\s*(.*)$")
 LINK_RE = re.compile(r"^>\s*\*\*Live progress:\*\*")
+PHASE_RE = re.compile(r"^##\s+Phase\s+([A-Za-z0-9]+)\s*[:.\-—]?\s*(.*?)\s*$", re.I)
 
 
 def clean(md: str, limit: int = 180) -> str:
@@ -45,6 +46,10 @@ def scan(lines):
         elif raw.startswith("## ") or raw.startswith("# "):
             if raw.startswith("# ") and (m := H1_RE.match(raw)):
                 yield i, "h1", m.group(1)
+            elif m := PHASE_RE.match(raw):
+                yield i, "phase", (m.group(1), m.group(2))
+            elif raw.startswith("## "):
+                yield i, "phase", None
             current = None
         elif m := GOAL_RE.match(raw):
             yield i, "goal", m.group(1)
@@ -56,14 +61,19 @@ def scan(lines):
 
 
 def state(text: str):
-    title, goal, tasks, steps, blocks = None, "", [], [], {}
+    title, goal, tasks, steps, blocks, phases, phase = None, "", [], [], {}, [], None
     for _, kind, p in scan(text.splitlines()):
+        if kind == "phase":
+            phase = p[0] if p else None
+            if p and not any(x["id"] == p[0] for x in phases):
+                phases.append({"id": p[0], "name": clean(f"Phase {p[0]}" + (f": {p[1]}" if p[1] else ""), 60)})
+            continue
         if kind == "h1" and title is None:
             title = clean(p, 120)
         elif kind == "goal" and not goal:
             goal = clean(p, 400)
         elif kind == "task":
-            tasks.append({"id": p[0], "s": "todo", "title": clean(p[1], 120)})
+            tasks.append({"id": p[0], "s": "todo", "title": clean(p[1], 120), "phase": phase})
         elif kind == "step":
             steps.append({"id": p[0], "s": "done" if p[1] else "todo", "text": clean(p[2])})
         elif kind == "block":
@@ -87,7 +97,8 @@ def state(text: str):
         run = "finished"
     else:
         run = "running"
-    return {"title": title or "Implementation plan", "goal": goal, "state": run, "tasks": tasks, "steps": steps,
+    return {"title": title or "Implementation plan", "goal": goal, "state": run, "phases": phases,
+            "tasks": tasks, "steps": steps,
             "blockers": {k: v[1] for k, v in blocks.items()}}
 
 
