@@ -1,4 +1,4 @@
-# claude-skills
+# skills
 
 [Claude Code](https://claude.com/claude-code) skills for running implementation plans with agents, packaged as the **plan-runner** plugin.
 
@@ -14,14 +14,14 @@ They work with plans in the [superpowers](https://github.com/obra/superpowers) `
 In Claude Code:
 
 ```
-/plugin marketplace add tahademirer/claude-skills
+/plugin marketplace add tahademirer/skills
 /plugin install plan-runner@tahademirer
 ```
 
 On Claude Code 2.1.275 or later this is one step:
 
 ```
-/plugin install plan-runner --marketplace tahademirer/claude-skills
+/plugin install plan-runner --marketplace tahademirer/skills
 ```
 
 The skills then show up as `plan-runner:live-plan-progress` and `plan-runner:parallel-plan-execution`. Update with `/plugin marketplace update tahademirer`.
