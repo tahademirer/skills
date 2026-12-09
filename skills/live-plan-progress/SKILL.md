@@ -7,7 +7,7 @@ description: Use when about to execute a checkbox implementation plan (a writing
 
 ## Overview
 
-Publish the plan as a claude.ai artifact, a live board drawn as a transit map: each lane (phase or parallel wave) is a line, each task a station whose shape shows its status. The page is static; its data lives in the **artifact database**, and the page subscribes to it, so every write you make appears on the user's screen instantly, with no republish.
+Publish the plan as a claude.ai artifact, a live board: each lane (phase or parallel wave) is a line, each task a station coloured by its status (grey waiting, crimson running, amber review/fix, green done, red blocked), with one progress bar and percentage on top and recent activity below. The page is static; its data lives in the **artifact database**, and the page subscribes to it, so every write you make appears on the user's screen instantly, with no republish.
 
 **Core principle:** the plan file is the source of truth (ticked boxes, blocker lines); the database mirrors it. Every update is one small `db_write`: a `merge` into `board/state` plus a new `log/…` document.
 
@@ -40,11 +40,13 @@ Scripts are in this skill's base directory: run `python3 <skill-dir>/scripts/<na
 - `state`: `running` | `blocked` | `finished` | `paused`
 - task `s`: `todo` | `running` | `review` | `fix` | `done` | `blocked` | `skipped` (`review`/`fix` are the reviewer and fix-loop phases of subagent-driven development)
 - step `s`: `todo` | `done` | `blocked` | `skipped`
-- `note`: shown under the task in the "Now" panel (what is happening, what is blocking). Remove it with `{"__delete__": true}`.
+- `note`: one short line shown under the station (what is happening, what is blocking). Remove it with `{"__delete__": true}`.
+- Optional `plans`: `[{"title": "Plan 2: API", "status": "todo|writing|ready|running|done|blocked", "note": "..."}]` for a series of plans; the page shows a Plans panel only when it is present.
+- Optional `updatedAt`; without it the page uses the newest log entry's time.
 
 `log/<id>` (one document per event, never edited): `{"at": "<time>", "kind": "start|done|review|fix|note|blocked|finish", "task": "T3", "msg": "one plain sentence"}`; leave `task` out for plan-wide events. Id: the time as `YYYYMMDDTHHMMSS` plus `-<task or word>`, e.g. `log/20261209T221005-T3`. The page shows the newest 60.
 
-The page computes counts, the lane-coloured strip, "updated N min ago" and the Now panel itself.
+The page computes the percentage, counts and per-lane progress itself.
 
 ## Checkpoints
 

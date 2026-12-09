@@ -4,7 +4,7 @@
 
 | Skill | Use it when |
 |-------|-------------|
-| [`live-plan-progress`](skills/live-plan-progress/SKILL.md) | You execute a plan and want to watch it live: a claude.ai artifact drawn as a transit map (lanes are lines, tasks are stations) that updates instantly as tasks start, go to review, finish or get blocked. |
+| [`live-plan-progress`](skills/live-plan-progress/SKILL.md) | You execute a plan and want to watch it live: a claude.ai artifact where each lane is a line of stations coloured by status (waiting, running, in review, done, blocked) that updates instantly as the agent works. |
 | [`parallel-plan-execution`](skills/parallel-plan-execution/SKILL.md) | A plan has tasks or phases that don't depend on each other: it groups them into waves, runs each wave's implementers in parallel git worktrees with isolated test resources, reviews every task and merges wave by wave. |
 
 They work with plans in the [superpowers](https://github.com/obra/superpowers) `writing-plans` format (`### Task N: name`, top-level `- [ ]` steps, `Files:` / `Interfaces:` blocks) and build on its `subagent-driven-development` skill.

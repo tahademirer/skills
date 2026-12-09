@@ -4,232 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__PAGE_TITLE__</title>
-<meta name="claude:search" content="A live progress board for a software implementation plan, drawn as a transit line map: each lane of work is a coloured line and each task a station whose shape shows whether it is waiting, running, in review, done or blocked. Below the map, the tasks in progress list their steps and an activity feed shows the latest events. It updates live while a coding agent works, like a build status screen or sprint board.">
+<meta name="claude:search" content="A live progress board for a software implementation plan. Lanes of work are drawn like transit lines and each task is a station coloured by its status: waiting, running, in review, done or blocked. A progress bar and percentage sit on top and a feed of recent events below. It updates live while a coding agent works, like a build status screen or kanban board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a calm control-room board you glance at; the answer (what runs, what's stuck) first
-   IDEA: a printed transit map; lanes are lines, tasks are stations
-   PICTURE: the line map, station shape = status, line colour = lane
-   COLOUR and TYPE: cool paper, ink, six line colours, one hazard red; Overpass (highway signage) throughout
-   LAYOUT: title + fraction, lane-coloured strip, full-width map, then Now | Activity; phone: vertical lines */
-:root{color-scheme:light dark;
---bg:light-dark(#f5f6f3,#10161d);--ink:light-dark(#1a1d21,#eef1f4);--mute:light-dark(#5d646d,#97a2ae);
---rule:light-dark(#dde0da,#24303b);--soft:light-dark(#eceee9,#18212a);--bad:light-dark(#d62f2f,#ff5d5d);
---l0:light-dark(#0e7a55,#3ccf97);--l1:light-dark(#2457d6,#7ea2ff);--l2:light-dark(#c98c00,#ffc53d);
---l3:light-dark(#b8326b,#ff7eb0);--l4:light-dark(#00838f,#4fd6e0);--l5:light-dark(#6a45c2,#b49cff)}
+/* VOICE work: a control-room status board, dense and calm
+   IDEA a transit line diagram: each lane is a line, each task a station
+   PICTURE the lane map, stations filled by status, the running one pulsing
+   COLOUR one code everywhere: grey waiting, crimson running, amber review, green done, red blocked
+   TYPE Inter Tight 700 display + Inter
+   LAYOUT title + big % on top, bar, legend, lane map full width, plans and activity below; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#111316);--panel:light-dark(#ffffff,#1a1d21);--ink:light-dark(#121417,#f3f4f6);--mute:light-dark(#545b66,#a3aab5);--rule:light-dark(#d5dbe0,#2b3037);--live:#dc143c;--done:light-dark(#15803d,#4ade80);--rev:light-dark(#b45309,#fbbf24);--todo:light-dark(#c3cad3,#3a4049);--bad:light-dark(#b91c1c,#f87171)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.band{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px)}
-h1{font-weight:800;font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
-h2{font-weight:800;font-size:20px;line-height:1.2;margin:0 0 14px}
-.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
-.goal{color:var(--mute);margin:10px 0 0;max-width:68ch}
-.frac{text-align:right;white-space:nowrap}
-.frac b{display:block;font-weight:800;font-size:clamp(36px,5vw,56px);line-height:1}
-.frac span{color:var(--mute);font-size:14px}
-.strip{display:flex;gap:3px;height:8px;margin:22px 0 8px}
-.strip i{flex:1;border-radius:2px;background:var(--soft)}
-.strip i.done{background:var(--c)}
-.status{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px}
-.status .st-blocked{color:var(--bad);font-weight:600}
-.status .st-finished{color:var(--l0);font-weight:600}
-/* the map */
-.map{margin-top:34px}
-.line{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:start;padding:16px 0}
-.line+.line{border-top:1px solid var(--rule)}
-.lname b{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;line-height:1.2}
-.lname b::before{content:"";flex:none;width:14px;height:14px;border-radius:3px;background:var(--c)}
-.lname span{display:block;color:var(--mute);font-size:13px;margin:4px 0 0 22px}
-.track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding-top:2px}
-.track::before{content:"";position:absolute;left:calc(100% / (2 * var(--n,1)));right:calc(100% / (2 * var(--n,1)));top:17px;height:6px;border-radius:3px;background:var(--c)}
-.stop{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:0 2px}
-.dot{position:relative;width:36px;height:36px;border-radius:50%;border:5px solid var(--c);background:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;color:var(--ink)}
-.stop[data-s=done] .dot{background:var(--c);color:var(--bg)}
-.stop[data-s=review] .dot,.stop[data-s=fix] .dot{background:linear-gradient(90deg,var(--c) 50%,var(--bg) 50%);color:transparent}
-.stop[data-s=running] .dot::after{content:"";position:absolute;inset:-11px;border-radius:50%;border:3px solid var(--c);animation:ring 1.8s ease-out infinite}
-.stop[data-s=blocked] .dot{border-color:var(--bad);background:repeating-linear-gradient(45deg,var(--bad) 0 5px,var(--bg) 5px 10px);color:transparent}
-.stop[data-s=skipped] .dot{border-style:dashed;opacity:.55}
-.stop[data-s=todo] .dot{border-color:color-mix(in srgb,var(--c) 45%,var(--bg))}
-.lbl{font-size:13px;line-height:1.3;color:var(--mute);max-width:13em;overflow-wrap:anywhere}
-.lbl em{display:block;font-style:normal;font-weight:600;font-size:12px}
-.stop[data-s=running] .lbl,.stop[data-s=review] .lbl,.stop[data-s=fix] .lbl,.stop[data-s=blocked] .lbl{color:var(--ink);font-weight:600}
-.stop[data-s=blocked] .lbl em{color:var(--bad)}
-@keyframes ring{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.25);opacity:0}}
-@media(prefers-reduced-motion:reduce){.stop .dot::after{animation:none;opacity:.6}}
-.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;color:var(--mute);font-size:13px}
-.key span{display:flex;align-items:center;gap:7px}
-.key .dot{--c:var(--mute);width:18px;height:18px;border-width:3px}
-.key .stop{display:contents}
-/* lower half */
-.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:44px;padding-top:28px;border-top:2px solid var(--ink)}
-.now{display:grid;gap:22px}
-.task h3{display:flex;align-items:baseline;gap:10px;margin:0;font-size:17px;font-weight:800;line-height:1.3}
-.task h3 i{flex:none;font-style:normal;color:var(--bg);background:var(--c);border-radius:4px;padding:1px 7px;font-size:13px}
-.task h3 small{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap;color:var(--mute)}
-.task.blocked h3 small{color:var(--bad)}
-.task p{margin:6px 0 0;color:var(--mute);font-size:15px}
-.steps{list-style:none;margin:10px 0 0;padding:0}
-.steps li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:3px 0;font-size:15px;color:var(--mute)}
-.steps li::before{content:"";width:14px;height:14px;margin-top:4px;border-radius:50%;border:2px solid var(--rule)}
-.steps li.done{color:var(--ink)}
-.steps li.done::before{background:var(--c);border-color:var(--c)}
-.steps li.blocked{color:var(--bad);font-weight:600}
-.steps li.blocked::before{border-color:var(--bad);background:var(--bad)}
-.feed{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
-.feed li{display:grid;grid-template-columns:5.2em 14px minmax(0,1fr);gap:10px;padding:7px 0;font-size:15px}
-.feed time{color:var(--mute);white-space:nowrap}
-.feed li::before{content:"";grid-column:2;grid-row:1;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--k,var(--mute))}
-.feed li>span{grid-column:3}
-.feed .day{display:block;grid-template-columns:none;color:var(--mute);font-size:13px;font-weight:600;padding-top:14px}
-.feed .day::before{display:none}
-.empty{color:var(--mute)}
-.conn{margin-top:36px;color:var(--mute);font-size:13px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:600 19px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 12px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.sub{color:var(--mute);margin:8px 0 0;font-size:15px;max-width:70ch}
+.pct{font:700 clamp(48px,7vw,76px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums}
+.pct small{display:block;font:500 14px/1.3 Inter,sans-serif;color:var(--mute);letter-spacing:0;margin-top:6px}
+.bar{height:10px;background:var(--todo);border-radius:9px;overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;background:var(--done);width:0;transition:width .6s}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--ring,var(--todo));background:var(--fill,transparent)}
+.map{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px clamp(14px,2vw,24px) 8px;margin-top:22px}
+.lane{padding:4px 0 18px}
+.lane+.lane{border-top:1px solid var(--rule);padding-top:16px}
+.lh{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+.lh b{font:600 16px "Inter Tight",Inter,sans-serif}
+.lh em{font-style:normal;font-size:13px;color:var(--mute)}
+.track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.track::before{content:"";position:absolute;left:calc(100% / (2 * var(--n,1)));right:calc(100% / (2 * var(--n,1)));top:11px;height:4px;border-radius:4px;background:var(--line,var(--todo))}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.st .dot{width:26px;height:26px;border-width:4px;background:var(--bg);display:grid;place-items:center;font:normal 700 11px Inter,sans-serif;color:var(--mute)}
+.st[data-s=done] .dot{--ring:var(--done);background:var(--done);color:var(--bg)}
+.st[data-s=running] .dot{--ring:var(--live);color:var(--live);animation:pulse 1.6s ease-in-out infinite}
+.st[data-s=review] .dot,.st[data-s=fix] .dot{--ring:var(--rev);color:var(--rev)}
+.st[data-s=blocked] .dot{--ring:var(--bad);background:var(--bad);color:var(--bg)}
+.st[data-s=skipped] .dot{border-style:dashed}
+.st span{font-size:13px;line-height:1.3;color:var(--mute);max-width:12em;overflow-wrap:anywhere}
+.st[data-s=running] span,.st[data-s=review] span,.st[data-s=fix] span,.st[data-s=blocked] span{color:var(--ink);font-weight:600}
+.st small{font-size:12px;color:var(--mute);display:block;font-weight:400}
+.st[data-s=blocked] small{color:var(--bad)}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--live) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.st .dot{animation:none!important}.bar i{transition:none}}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-top:18px}
+.cols.one{grid-template-columns:minmax(0,1fr)}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px clamp(14px,2vw,22px)}
+.plan{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.plan:first-of-type{border-top:0}
+.plan b{font-weight:600}
+.plan small{display:block;color:var(--mute)}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.log{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.log li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--rule);font-size:14px}
+.log li:first-child{border-top:0}
+.log time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.state{color:var(--mute);font-size:14px;margin-top:10px}
+.empty{color:var(--mute);font-size:14px;padding:12px 0}
 @media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){
- .head{grid-template-columns:minmax(0,1fr)}.frac{text-align:left}.frac b{display:inline;margin-right:8px}
- .line{grid-template-columns:minmax(0,1fr);gap:12px}
- .track{grid-auto-flow:row;grid-auto-columns:auto;gap:4px}
- .track::before{left:15px;right:auto;top:18px;bottom:18px;width:6px;height:auto}
- .feed li{grid-template-columns:4.6em 14px minmax(0,1fr)}
- .stop{flex-direction:row;text-align:left;align-items:center;gap:14px}
- .lbl{max-width:none}.lname span{margin-left:22px}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.pct{text-align:left}
+.track{grid-auto-flow:row;grid-auto-columns:auto;gap:0}
+.track::before{left:11px;right:auto;top:12px;bottom:12px;width:4px;height:auto}
+.st{flex-direction:row;text-align:left;align-items:flex-start;gap:12px;padding:5px 0}
+.st span{max-width:none}}
 </style>
 </head>
 <body>
 <main class="band">
- <div class="head">
-  <div><h1 id="title">__TITLE__</h1><p class="goal" id="goal"></p></div>
-  <div class="frac"><b id="frac">–</b><span id="fracl">tasks done</span></div>
- </div>
- <div class="strip" id="strip" aria-hidden="true"></div>
- <div class="status" id="status"><span>Connecting to the live board…</span></div>
-
- <section class="map" aria-label="Lanes and tasks"><div id="lines"></div>
-  <div class="key" aria-label="Station key">
-   <span><span class="stop" data-s="todo"><i class="dot"></i></span>Waiting</span>
-   <span><span class="stop" data-s="running"><i class="dot"></i></span>Running</span>
-   <span><span class="stop" data-s="review"><i class="dot"></i></span>In review or fixing</span>
-   <span><span class="stop" data-s="done"><i class="dot"></i></span>Done</span>
-   <span><span class="stop" data-s="blocked"><i class="dot"></i></span>Blocked</span>
+  <div class="top">
+    <div>
+      <h1 id="title">__TITLE__</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="pct"><span id="pct">–</span><small id="cnt">loading…</small></div>
   </div>
- </section>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="legend">
+    <span><i class="dot" style="--ring:var(--todo)"></i>Waiting</span>
+    <span><i class="dot" style="--ring:var(--live)"></i>Running</span>
+    <span><i class="dot" style="--ring:var(--rev)"></i>In review / fixing</span>
+    <span><i class="dot" style="--ring:var(--done);--fill:var(--done)"></i>Done</span>
+    <span><i class="dot" style="--ring:var(--bad);--fill:var(--bad)"></i>Blocked</span>
+  </div>
 
- <div class="cols">
-  <section><h2>Now</h2><div class="now" id="now"><p class="empty">Nothing is running.</p></div></section>
-  <section><h2>Activity</h2><ul class="feed" id="feed"><li class="day">No events yet.</li></ul></section>
- </div>
- <p class="conn" id="conn"></p>
+  <section class="map" aria-label="Lanes"><div id="lanes"><p class="empty">Loading lanes…</p></div></section>
+
+  <div class="cols one" id="cols">
+    <section class="box" id="plansBox" hidden><h2>Plans</h2><div id="plans"></div></section>
+    <section class="box"><h2>Recent activity</h2><ul class="log" id="log"><li><time></time><span class="empty">No events yet.</span></li></ul></section>
+  </div>
+  <p class="state" id="state">Connecting to the live board…</p>
 </main>
 <script>
 {
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
-const LABEL = { todo: 'Waiting', running: 'Running', review: 'In review', fix: 'Fixing', done: 'Done', blocked: 'Blocked', skipped: 'Skipped' };
-const RUN = { running: 'Running', blocked: 'Blocked', finished: 'Finished', paused: 'Paused' };
-const KIND = { start: 'var(--l1)', done: 'var(--l0)', review: 'var(--l2)', fix: 'var(--l2)', blocked: 'var(--bad)', finish: 'var(--l0)', note: 'var(--mute)' };
-const ACTIVE = ['running', 'review', 'fix', 'blocked'];
-const time = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
-const day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }); };
-const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : day(t); };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LBL = { todo: 'Waiting', running: 'Running', review: 'In review', fix: 'Fixing', done: 'Done', blocked: 'Blocked', skipped: 'Skipped' };
+const PC = { todo: 'var(--mute)', writing: 'var(--rev)', ready: 'var(--mute)', running: 'var(--live)', done: 'var(--done)', blocked: 'var(--bad)' };
+const PL = { todo: 'Waiting', writing: 'Writing', ready: 'Ready', running: 'Running', done: 'Done', blocked: 'Blocked' };
+const hhmm = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 const num = v => parseFloat(String(v).replace(/[^0-9.]/g, '')) || 0;
-const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); };
 let board = null, lastAt = null;
 
-function lanesOf(b) {
-  const tasks = Object.entries(b.tasks || {}).map(([id, t]) => ({ id, ...t })).sort((a, z) => num(a.n ?? a.id) - num(z.n ?? z.id));
-  const lanes = (Array.isArray(b.lanes) && b.lanes.length ? b.lanes : [{ id: '_', name: 'Plan' }]).map((l, i) => ({ ...l, c: 'var(--l' + (i % 6) + ')', tasks: [] }));
+function render(s) {
+  const tasks = Object.entries(s.tasks || {}).map(([id, t]) => ({ id, ...t })).sort((a, z) => num(a.n ?? a.id) - num(z.n ?? z.id));
+  const lanes = (Array.isArray(s.lanes) && s.lanes.length ? s.lanes : [{ id: '_', name: 'Plan' }]).map(l => ({ ...l, tasks: [] }));
   const byId = Object.fromEntries(lanes.map(l => [l.id, l]));
   for (const t of tasks) (byId[t.lane] || lanes[0]).tasks.push(t);
-  return { lanes, tasks };
+  const counted = tasks.filter(t => t.s !== 'skipped');
+  const done = counted.filter(t => t.s === 'done').length;
+  const pct = counted.length ? Math.round(done / counted.length * 100) : 0;
+  if (s.title) { $('title').textContent = s.title; }
+  $('sub').textContent = s.goal || '';
+  $('pct').textContent = pct + '%';
+  const upd = s.updatedAt || lastAt;
+  $('cnt').textContent = done + ' / ' + counted.length + ' tasks' + (upd ? ' · updated ' + hhmm(upd) : '');
+  $('bar').style.width = pct + '%';
+  $('lanes').innerHTML = lanes.filter(l => l.tasks.length).map(l => {
+    const d = l.tasks.filter(t => t.s === 'done').length;
+    return `<div class="lane"><div class="lh"><b>${esc(l.name || l.id)}</b><em>${d}/${l.tasks.length} done${l.note ? ' · ' + esc(l.note) : ''}</em></div>
+    <div class="track" style="--n:${l.tasks.length};--line:${d === l.tasks.length ? 'var(--done)' : 'var(--todo)'}">${l.tasks.map(t => {
+      const st = LBL[t.s] ? t.s : 'todo';
+      return `<div class="st" data-s="${st}"><i class="dot">${esc(t.n ?? t.id)}</i><span>${esc(t.title || t.id)}<small>${esc(LBL[st])}${t.note ? ' · ' + esc(t.note) : ''}</small></span></div>`;
+    }).join('')}</div></div>`;
+  }).join('') || '<p class="empty">No tasks yet.</p>';
+  const plans = Array.isArray(s.plans) ? s.plans : [];
+  $('plansBox').hidden = !plans.length;
+  $('cols').classList.toggle('one', !plans.length);
+  $('plans').innerHTML = plans.map(p => `<div class="plan"><i class="dot" style="--ring:${PC[p.status] || 'var(--todo)'};--fill:${p.status === 'done' ? 'var(--done)' : 'transparent'}"></i><span><b>${esc(p.title)}</b>${p.note ? `<small>${esc(p.note)}</small>` : ''}</span><span class="chip" style="--c:${PC[p.status] || 'var(--mute)'}">${esc(PL[p.status] || p.status)}</span></div>`).join('');
 }
 
-function render() {
-  const b = board; if (!b) return;
-  $('title').textContent = b.title || 'Implementation plan';
-  $('goal').textContent = b.goal || '';
-  const { lanes, tasks } = lanesOf(b);
-  const counted = tasks.filter(t => t.s !== 'skipped'), done = counted.filter(t => t.s === 'done').length;
-  $('frac').textContent = done + ' of ' + counted.length;
-  $('fracl').textContent = 'tasks done';
-
-  const strip = $('strip'); clear(strip);
-  for (const l of lanes) for (const t of l.tasks) { const i = el('i', t.s === 'done' ? 'done' : ''); i.style.setProperty('--c', l.c); strip.appendChild(i); }
-
-  const st = $('status'); clear(st);
-  const run = el('span', 'st-' + (b.state || 'running'), RUN[b.state] || b.state || 'Running'); st.appendChild(run);
-  const active = tasks.filter(t => t.s === 'running').length;
-  if (active) st.appendChild(el('span', null, active + (active > 1 ? ' tasks running in parallel' : ' task running')));
-  const blocked = tasks.filter(t => t.s === 'blocked').length;
-  if (blocked) st.appendChild(el('span', 'st-blocked', blocked + ' blocked'));
-  const upd = el('span', 'upd'); st.appendChild(upd); tick();
-
-  const box = $('lines'); clear(box);
-  for (const l of lanes) {
-    if (!l.tasks.length) continue;
-    const row = el('div', 'line'); row.style.setProperty('--c', l.c);
-    const nm = el('div', 'lname'); nm.appendChild(el('b', null, l.name || l.id));
-    const ld = l.tasks.filter(t => t.s === 'done').length;
-    nm.appendChild(el('span', null, (l.note ? l.note + ', ' : '') + ld + ' of ' + l.tasks.length + ' done'));
-    row.appendChild(nm);
-    const tr = el('div', 'track'); tr.style.setProperty('--n', l.tasks.length);
-    for (const t of l.tasks) {
-      const s = el('div', 'stop'); s.dataset.s = LABEL[t.s] ? t.s : 'todo';
-      const d = el('i', 'dot', t.n ?? t.id.replace(/^T/, '')); s.appendChild(d);
-      const lb = el('span', 'lbl', t.title || t.id);
-      if (t.s && t.s !== 'todo') lb.appendChild(el('em', null, LABEL[t.s] || t.s));
-      s.appendChild(lb); s.title = (t.title || t.id) + ': ' + (LABEL[t.s] || t.s);
-      tr.appendChild(s);
-    }
-    row.appendChild(tr); box.appendChild(row);
-  }
-
-  const now = $('now'); clear(now);
-  const live = lanes.flatMap(l => l.tasks.filter(t => ACTIVE.includes(t.s)).map(t => ({ t, c: l.c, lane: l.name })));
-  if (!live.length) now.appendChild(el('p', 'empty', b.state === 'finished' ? 'Every task is done.' : 'Nothing is running. The next task starts here.'));
-  for (const { t, c, lane } of live) {
-    const a = el('article', 'task ' + t.s); a.style.setProperty('--c', c);
-    const h = el('h3'); h.appendChild(el('i', null, t.n ?? t.id)); h.appendChild(el('span', null, t.title || t.id)); h.appendChild(el('small', null, LABEL[t.s] + (lanes.length > 1 ? ', ' + lane : '')));
-    a.appendChild(h);
-    if (t.note) a.appendChild(el('p', null, t.note));
-    const steps = Object.entries(t.steps || {}).sort((x, y) => num(x[0]) - num(y[0]));
-    if (steps.length) { const ul = el('ul', 'steps'); for (const [, s] of steps) ul.appendChild(el('li', s.s, s.t)); a.appendChild(ul); }
-    now.appendChild(a);
-  }
+function renderLog(entries) {
+  lastAt = entries[0]?.at || null; if (board) render(board);
+  $('log').innerHTML = entries.length
+    ? entries.map(e => `<li><time>${esc(hhmm(e.at))}</time><span>${e.task ? '<b>' + esc(e.task) + '</b> ' : ''}${esc(e.msg)}</span></li>`).join('')
+    : '<li><time></time><span class="empty">No events yet.</span></li>';
 }
 
-function renderFeed(entries) {
-  const f = $('feed'); clear(f);
-  if (!entries.length) { f.appendChild(el('li', 'day', 'No events yet.')); return; }
-  lastAt = entries[0].at; tick();
-  let d = null;
-  for (const e of entries) {
-    const dd = day(e.at); if (dd !== d) { d = dd; f.appendChild(el('li', 'day', dd)); }
-    const li = el('li'); li.style.setProperty('--k', KIND[e.kind] || 'var(--mute)');
-    li.appendChild(el('time', null, time(e.at))); li.appendChild(el('span', null, (e.task ? e.task + ': ' : '') + (e.msg || '')));
-    f.appendChild(li);
-  }
-}
-
-function tick() { const u = document.querySelector('.upd'); if (u) u.textContent = lastAt ? 'Updated ' + ago(lastAt) : ''; }
-setInterval(tick, 30000);
-
-const conn = $('conn');
-let timer = setTimeout(() => { conn.textContent = 'The live board did not answer. Open the page again in a minute.'; }, 10000);
+let timer = setTimeout(() => { $('state').textContent = 'The live board did not answer. Open the page again in a minute.'; }, 10000);
 (async () => {
   try {
     const db = await window.claude?.use?.('db');
-    if (!db) { clearTimeout(timer); $('status').textContent = 'Live data needs you to be signed in to Claude.'; return; }
+    if (!db) { clearTimeout(timer); $('state').textContent = 'Live data needs you to be signed in to Claude.'; return; }
     db.doc('board/state').onSnapshot(snap => {
       clearTimeout(timer);
-      if (!snap.exists) { if (!snap.metadata?.fromCache) $('status').textContent = 'The board is empty; the first update will appear here.'; return; }
-      board = snap.data(); render(); conn.textContent = 'Live: changes appear as they happen.';
-    }, err => { clearTimeout(timer); conn.textContent = 'Live connection failed: ' + (err && err.message || 'unknown error'); });
-    db.collection('log').orderBy('at', 'desc').limit(60).onSnapshot(q => {
-      renderFeed(q.docs.map(d => d.data()));
-    }, () => {});
-  } catch (e) { clearTimeout(timer); conn.textContent = 'Live connection could not start.'; }
+      if (!snap.exists) { if (!snap.metadata?.fromCache) $('state').textContent = 'The board is empty; the first update will appear here.'; return; }
+      board = snap.data(); render(board); $('state').textContent = 'Live: changes appear as they happen.';
+    }, err => { clearTimeout(timer); $('state').textContent = 'Live connection failed: ' + (err && err.message || 'unknown error'); });
+    db.collection('log').orderBy('at', 'desc').limit(40).onSnapshot(q => renderLog(q.docs.map(d => d.data())), () => {});
+  } catch (e) { clearTimeout(timer); $('state').textContent = 'Live connection could not start.'; }
 })();
 }
 </script>
