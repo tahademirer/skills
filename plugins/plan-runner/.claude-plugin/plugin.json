@@ -3,7 +3,7 @@
   "description": "Run implementation plans with agents: a live claude.ai progress board that updates as tasks move, and parallel subagent execution of independent tasks in waves.",
   "version": "0.1.1",
   "author": { "name": "Taha Demirer", "url": "https://github.com/tahademirer" },
-  "homepage": "https://github.com/tahademirer/skills",
+  "homepage": "https://github.com/tahademirer/skills/tree/main/plugins/plan-runner",
   "repository": "https://github.com/tahademirer/skills",
   "license": "MIT",
   "keywords": ["skills", "plans", "subagents", "parallel", "progress", "artifacts"]

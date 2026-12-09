@@ -1,0 +1,10 @@
+{
+  "name": "seo-content",
+  "description": "An SEO content pipeline for one site: briefs from a keyword map, SERP checks within a search budget, sourced drafts in your CMS format checked by a config-driven validator, parallel batches, review exports, keyword research and monthly rank, traffic and AI-crawler checks.",
+  "version": "0.1.0",
+  "author": { "name": "Taha Demirer", "url": "https://github.com/tahademirer" },
+  "homepage": "https://github.com/tahademirer/skills/tree/main/plugins/seo-content",
+  "repository": "https://github.com/tahademirer/skills",
+  "license": "MIT",
+  "keywords": ["seo", "content", "serpapi", "search-console", "keyword-research", "skills"]
+}

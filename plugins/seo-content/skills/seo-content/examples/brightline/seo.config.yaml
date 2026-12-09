@@ -1,0 +1,68 @@
+# seo-content config for one site. Everything brand-specific lives here, not in the skill.
+site:
+  name: Brightline Bikes
+  base_url: https://www.brightline.example
+  sitemap: https://www.brightline.example/sitemap.xml
+  extra_live_hosts: []            # sister sites whose live pages also count as internal links
+  gsc_property: sc-domain:brightline.example
+language: en                      # language the content is written in
+owner: Sam                        # who approves facts and publishes
+
+paths:
+  content_log: docs/seo/content-log.md
+  keyword_map: docs/seo/keyword-map.md
+  facts: docs/seo/facts.md        # the ONLY company facts a draft may state
+  drafts: docs/seo/drafts
+  rank_log: docs/seo/rank-log.csv
+
+serp:                             # SerpApi locale and budget
+  google_domain: google.com
+  gl: us
+  hl: en
+  location: "Portland,Oregon,United States"
+  monthly_quota: 250
+  reserve_for_rank_check: 40      # serp_run.py refuses to go below this
+  max_per_article: 3
+
+draft:                            # what check_draft.py enforces
+  required: [title, seo_title, slug, excerpt, category, primary_query, needs_expert_review, sources]
+  categories: [buying, maintenance, commuting, rules]
+  seo_title_max: 60
+  excerpt: [110, 160]             # meta description length
+  allowed_tags: [p, br, strong, em, ul, ol, li, h2, h3, a, blockquote]   # what the CMS editor stores
+  allowed_attrs: [href, target, rel]
+  words_warn_below: 700
+  h2_min: 3
+  internal_links_min: 2
+  sources_heading: Sources
+  expert_review_topics:           # a draft touching these must set needs_expert_review: true
+    - '\b(law|legal|regulation|statute|class [123])\b'
+    - '\b(tax credit|rebate|insurance)\b'
+
+forbidden:                        # brand rules: an ERROR wherever they match
+  - pattern: '\bguarantee(d|s)?\b'
+    why: warranty terms differ per model; link the warranty page instead
+  - pattern: '\b(best|cheapest)\b[^.]{0,40}\b(on|in) the (market|world)\b'
+    why: no unprovable superlatives
+  - pattern: '\bvoltwheel\b'
+    why: never name the competitor brand
+
+export:                           # CMS field order for the review sheet and posts.json
+  file_prefix: brightline-guides
+  columns:
+    - [title, Title]
+    - [seo_title, SEO title]
+    - [slug, Slug]
+    - [excerpt, Meta description]
+    - [category, Category]
+    - [cover_image_alt, Cover alt text]
+    - [primary_query, Target query]
+    - [needs_expert_review, Expert review]
+    - [body, Body HTML]
+
+intents:                          # kp_merge.py: first match wins
+  - [competitor, 'voltwheel|rad power|aventon']
+  - [commuting, 'commut|to work|city|bike lane']
+  - [rules, 'law|legal|class [123]|license|helmet']
+  - [maintenance, 'batter(y|ies)|charg|range|repair|tire|brake']
+  - [buying, 'best|buy|price|cost|cheap|under \$?\d+|vs']

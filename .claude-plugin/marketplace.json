@@ -1,14 +1,30 @@
 {
   "name": "tahademirer",
   "description": "Taha Demirer's Claude Code plugins",
-  "owner": { "name": "Taha Demirer", "url": "https://github.com/tahademirer" },
+  "owner": {
+    "name": "Taha Demirer",
+    "url": "https://github.com/tahademirer"
+  },
   "plugins": [
     {
       "name": "plan-runner",
       "description": "Run implementation plans with agents: a live claude.ai progress board that updates as tasks move, and parallel subagent execution of independent tasks in waves.",
       "version": "0.1.1",
-      "source": "./",
-      "author": { "name": "Taha Demirer", "url": "https://github.com/tahademirer" }
+      "source": "./plugins/plan-runner",
+      "author": {
+        "name": "Taha Demirer",
+        "url": "https://github.com/tahademirer"
+      }
+    },
+    {
+      "name": "seo-content",
+      "description": "An SEO content pipeline for one site: briefs from a keyword map, SERP checks within a search budget, sourced drafts in your CMS format checked by a config-driven validator, parallel batches, review exports, keyword research and monthly rank, traffic and AI-crawler checks.",
+      "version": "0.1.0",
+      "source": "./plugins/seo-content",
+      "author": {
+        "name": "Taha Demirer",
+        "url": "https://github.com/tahademirer"
+      }
     }
   ]
 }
