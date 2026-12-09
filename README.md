@@ -13,7 +13,7 @@ The skills assume plans in the [superpowers](https://github.com/obra/superpowers
 Symlink each skill into your personal skills directory:
 
 ```bash
-git clone git@github.com:taha-demirer/claude-skills.git ~/development/claude-skills
+git clone https://github.com/tahademirer/claude-skills.git ~/development/claude-skills
 mkdir -p ~/.claude/skills
 for s in ~/development/claude-skills/skills/*/; do ln -sfn "$s" ~/.claude/skills/"$(basename "$s")"; done
 ```
