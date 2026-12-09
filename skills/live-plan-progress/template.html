@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PAGE_TITLE__</title>
+<meta name="claude:search" content="A live progress board for a software implementation plan. It lists the plan's tasks and steps with their status (to do, in progress, done, blocked, skipped), an overall completion bar and a timestamped activity log that the coding agent updates as it works. Similar to a sprint board or a build status page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm build-status page, the finding (how far along) first
+   IDEA: a mission control strip: one segmented track, one lit segment per task
+   PICTURE: the segmented progress track with the big percentage
+   COLOUR and TYPE: deep sea ground, sky for done, white for running, signal pink for blocked; Hanken Grotesk
+   LAYOUT: three strips on one axis: track (tallest), tasks, log */
+/* one night palette in both themes on purpose (a status board, like a departures screen) */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--ink:#f4f8fb;--dim:#8ea4b8;--line:#1d3d5c;--sky:#8fd3ff;--pink:#ff5c8a;--todo:#24476a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-weight:600;font-size:20px;margin:0 0 16px}
+.goal{color:var(--dim);max-width:70ch;margin:0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 48px;align-items:end;margin-top:36px}
+.pct{font-weight:300;font-size:clamp(64px,11vw,128px);line-height:.9;font-variant-numeric:tabular-nums}
+.pct small{font-size:.35em;color:var(--dim)}
+.meta{color:var(--dim);font-size:15px;text-align:right;white-space:nowrap}
+.meta b{color:var(--ink);font-weight:600}
+.track{display:flex;gap:4px;height:44px;margin-top:28px}
+.seg{flex:1;border-radius:6px;background:var(--todo);position:relative}
+.seg.done{background:var(--sky)}
+.seg.doing{background:var(--ink);animation:pulse 1.6s ease-in-out infinite}
+.seg.blocked{background:var(--pink)}
+.seg.skipped{background:repeating-linear-gradient(135deg,var(--todo) 0 6px,transparent 6px 12px)}
+.seg i{position:absolute;inset:auto 0 -22px;font:600 12px/1 "Hanken Grotesk";color:var(--dim);text-align:center;font-style:normal}
+@keyframes pulse{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.seg.doing{animation:none}}
+.state{display:inline-block;margin-top:44px;padding:6px 14px;border-radius:99px;font-weight:600;font-size:14px;background:var(--deep)}
+.state.finished{background:var(--sky);color:var(--bg)}.state.blocked{background:var(--pink);color:var(--bg)}
+.tasks{background:var(--deep)}
+.task{border-top:1px solid var(--line)}
+.task summary{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 4px;cursor:pointer;list-style:none;min-height:44px}
+.task summary::-webkit-details-marker{display:none}
+.task summary:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.tid{color:var(--dim);font-variant-numeric:tabular-nums}
+.tt{font-weight:600}
+.badge{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--todo);color:var(--ink)}
+.badge.done{background:var(--sky);color:var(--bg)}.badge.doing{background:var(--ink);color:var(--bg)}
+.badge.blocked{background:var(--pink);color:var(--bg)}.badge.skipped{background:transparent;border:1px dashed var(--dim);color:var(--dim)}
+.steps{list-style:none;margin:0 0 16px;padding:0 0 0 76px}
+.steps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:4px 0;color:var(--dim)}
+.steps li.done{color:var(--ink)}.steps li.blocked{color:var(--pink);font-weight:600}.steps li.skipped{text-decoration:line-through}
+.box{width:16px;height:16px;margin-top:4px;border:2px solid var(--todo);border-radius:4px}
+.done .box{background:var(--sky);border-color:var(--sky)}.blocked .box{border-color:var(--pink)}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:150px 90px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.log time{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kind{font-size:13px;font-weight:600;color:var(--sky)}
+.kind.blocked{color:var(--pink)}.kind.note{color:var(--dim)}
+.foot{color:var(--dim);font-size:13px}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.meta{text-align:left}.steps{padding-left:12px}
+.task summary{grid-template-columns:40px minmax(0,1fr)}.task .badge{grid-column:2;justify-self:start}
+.log li{grid-template-columns:1fr;gap:2px}.seg i{display:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1 id="title">__TITLE__</h1>
+<p class="goal" id="goal"></p>
+<div class="hero"><div class="pct" id="pct">0<small>%</small></div><div class="meta" id="meta"></div></div>
+<div class="track" id="track" role="img" aria-label="Task progress"></div>
+<span class="state" id="state"></span>
+</div></section>
+<section class="band tasks"><div class="wrap"><h2>Tasks</h2><div id="tasks"></div></div></section>
+<section class="band log"><div class="wrap"><h2>Activity</h2><ol id="log"></ol>
+<p class="foot" id="foot"></p></div></section>
+
+<script type="application/json" id="plan-data">
+__DATA__
+</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('plan-data').textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const LABEL = { todo: 'To do', doing: 'In progress', done: 'Done', blocked: 'Blocked', skipped: 'Skipped' };
+const STATE = { running: 'Running', finished: 'Finished', blocked: 'Blocked', paused: 'Paused' };
+const fmt = at => { const d = new Date(at); return isNaN(d) ? String(at) : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const ago = at => { const d = new Date(at); if (isNaN(d)) return ''; const m = Math.round((Date.now() - d) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+
+$('goal').textContent = D.plan.goal || '';
+const tasks = D.tasks, steps = D.steps, log = D.log;
+const counted = tasks.filter(t => t.s !== 'skipped');
+const done = counted.filter(t => t.s === 'done').length;
+const stepDone = steps.filter(s => s.s === 'done').length;
+const pct = counted.length ? Math.round(100 * done / counted.length) : 0;
+$('pct').firstChild.nodeValue = String(pct);
+
+const track = $('track');
+tasks.forEach(t => { const s = el('div', 'seg ' + t.s); s.title = t.id + ' · ' + t.title + ' · ' + LABEL[t.s]; s.appendChild(el('i', null, t.id)); track.appendChild(s); });
+
+const st = $('state'); st.textContent = STATE[D.state] || D.state; st.className = 'state ' + D.state;
+
+const latest = log[0], first = log[log.length - 1];
+const meta = $('meta');
+const line = (b, rest) => { const p = el('div'); p.appendChild(el('b', null, b)); p.appendChild(document.createTextNode(rest)); meta.appendChild(p); };
+line(done + ' / ' + counted.length, ' tasks done');
+line(stepDone + ' / ' + steps.length, ' steps done');
+const upd = el('div'); meta.appendChild(upd);
+const tick = () => { upd.textContent = latest ? 'Updated ' + ago(latest.at) : ''; };
+tick(); setInterval(tick, 30000);
+
+const box = $('tasks');
+tasks.forEach(t => {
+  const d = el('details', 'task'); if (t.s === 'doing' || t.s === 'blocked') d.open = true;
+  const sm = el('summary'); sm.appendChild(el('span', 'tid', t.id)); sm.appendChild(el('span', 'tt', t.title)); sm.appendChild(el('span', 'badge ' + t.s, LABEL[t.s] || t.s));
+  d.appendChild(sm);
+  const ul = el('ul', 'steps');
+  steps.filter(s => s.id.split('.')[0] === t.id).forEach(s => { const li = el('li', s.s); li.appendChild(el('span', 'box')); li.appendChild(el('span', null, s.text)); ul.appendChild(li); });
+  d.appendChild(ul); box.appendChild(d);
+});
+
+const ol = $('log');
+log.forEach(e => { const li = el('li'); const tm = el('time', null, fmt(e.at)); tm.dateTime = e.at; li.appendChild(tm); li.appendChild(el('span', 'kind ' + e.kind, e.kind)); li.appendChild(el('span', null, e.msg)); ol.appendChild(li); });
+$('foot').textContent = 'Source plan: ' + (D.plan.source || '') + (first ? ' · started ' + fmt(first.at) : '');
+}
+</script>
+</body>
+</html>
