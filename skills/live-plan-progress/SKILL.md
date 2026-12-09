@@ -44,11 +44,13 @@ Send an update at exactly these moments:
 | Moment | Plan file (first) | Artifact edits |
 |--------|-------------------|----------------|
 | Task starts | nothing | task `todo`→`doing` + log `start` |
-| A commit lands | `plan_state.py tick` its steps | those steps `todo`→`done` + log `done` with the sha |
+| Steps finish (at the latest when their commit lands) | `plan_state.py tick` them | those steps `todo`→`done` + log `done` (with the sha if committed) |
 | Task finishes, next one starts | tick remaining steps | remaining steps →`done`, task →`done`, next task `todo`→`doing`, one log `done` line naming both |
 | Blocked | `plan_state.py block <plan> T3.2 "reason"` | step →`blocked`, task →`blocked`, `"state":"running"`→`"state":"blocked"` + log `blocked`: the reason and what you need |
 | Unblocked | `plan_state.py unblock <plan> T3` | step →`todo`, task →`doing`, state →`running` + log `note` |
 | All tasks done | tick | last statuses, `"state":"running"`→`"state":"finished"` + log `finish` |
+
+Moments that coincide (the commit that finishes a task, steps that finished before a blocker) are one checkpoint: one call, one log line. A task with a blocked step is `blocked` even if other steps are done. Log lines are inserted at the top, so the page shows newest first.
 
 When blocked, tell the user in chat what you need, then wait; the page already shows it.
 
