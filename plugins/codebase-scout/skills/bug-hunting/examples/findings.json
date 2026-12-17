@@ -1,0 +1,45 @@
+{
+  "kind": "bugs",
+  "lang": "en",
+  "title": "Bookshelf bug hunt",
+  "scope": "bookshelf @ 3f9c2ab · 2026-12-17 · api, worker, mobile",
+  "summary": "Two critical holes: logout leaves the refresh token alive, and the import job marks books as synced before the write commits. Fix those two first; the rest are edge cases.",
+  "generated": "2026-12-17",
+  "lanes": [
+    {"id": "api", "name": "API"},
+    {"id": "worker", "name": "Worker", "note": "import + reminders"},
+    {"id": "mobile", "name": "Mobile"}
+  ],
+  "items": [
+    {"id": "B1", "lane": "mobile", "level": "critical", "verified": true, "short": "Logout keeps token",
+     "title": "Logout never revokes the refresh token on the server",
+     "where": ["mobile/src/stores/auth.ts:88", "api/handler/auth.go:61"],
+     "what": "The client posts /auth/logout with no body; the handler requires {refresh_token} and returns 400, which the client swallows.",
+     "scenario": "A user logs out on a shared tablet; the stored refresh token stays valid for 30 days.",
+     "fix": "Send the refresh token in the body before deleting it locally.", "effort": "~1 line"},
+    {"id": "B2", "lane": "worker", "level": "critical", "verified": true, "short": "Sync marked early",
+     "title": "Import marks books synced before the insert commits",
+     "where": ["worker/import/run.go:142"],
+     "what": "synced_at is set in a separate statement ahead of the transaction.",
+     "scenario": "The insert fails on a duplicate ISBN; the book is never retried and never appears.",
+     "fix": "Set synced_at inside the same transaction.", "effort": "~0.5 day"},
+    {"id": "B3", "lane": "api", "level": "medium", "verified": true, "short": "Email case",
+     "title": "Email lookup is case-sensitive",
+     "where": ["api/repo/user.go:40"],
+     "what": "Exact match on email; signup does not lower-case it.",
+     "scenario": "iOS capitalises the first letter at signup; login with the lower-case address fails.",
+     "fix": "Store lower(email) and add a unique index on it.", "effort": "~0.5 day"},
+    {"id": "B4", "lane": "worker", "level": "low", "verified": false, "short": "No panic recover",
+     "title": "Cron jobs run without panic recovery",
+     "where": ["worker/cron/scheduler.go:20"],
+     "what": "The scheduler is created without a recover wrapper.",
+     "scenario": "A nil cover URL panics in the thumbnail job and takes every job down until restart.",
+     "fix": "Wrap jobs with a recover middleware.", "effort": "~1 line"}
+  ],
+  "order": [
+    {"title": "Today", "note": "Security and data loss", "items": ["B1", "B2"]},
+    {"title": "This week", "items": ["B3", "B4"]}
+  ],
+  "known": ["Search is slow on large shelves (tracked in docs/plans/search.md)"],
+  "checked": ["Password reset tokens expire and are single-use", "Upload size limits enforced"]
+}

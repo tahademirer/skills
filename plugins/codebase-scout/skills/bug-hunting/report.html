@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PAGE_TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same visual language as plan-runner's live-plan-progress board:
+   control-room status board, one colour code, lanes of stations, big number on top.
+   Bug report: red critical, amber medium, grey low. Idea report: green quick, amber small, grey larger.
+   Filled station = verified in code (bugs) / the code it builds on was opened and confirmed (ideas). */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f4,#111316);--panel:light-dark(#ffffff,#1a1d21);--ink:light-dark(#121417,#f3f4f6);--mute:light-dark(#545b66,#a3aab5);--rule:light-dark(#d5dbe0,#2b3037);--live:#dc143c;--done:light-dark(#15803d,#4ade80);--rev:light-dark(#b45309,#fbbf24);--todo:light-dark(#aab2bc,#59616c);--bad:light-dark(#b91c1c,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:24px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:600 19px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 12px}
+h3{font:600 17px/1.3 "Inter Tight",Inter,sans-serif;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.sub{color:var(--mute);margin:8px 0 0;font-size:15px;max-width:75ch}
+.lead{margin:14px 0 0;max-width:75ch;font-size:17px}
+.pct{font:700 clamp(48px,7vw,76px)/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em;text-align:right;font-variant-numeric:tabular-nums}
+.pct small{display:block;font:500 14px/1.3 Inter,sans-serif;color:var(--mute);letter-spacing:0;margin-top:6px}
+.bar{display:flex;height:10px;background:var(--rule);border-radius:9px;overflow:hidden;margin-top:18px;gap:2px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:13px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid var(--c,var(--todo));background:var(--fill,transparent)}
+.map{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px clamp(14px,2vw,24px) 8px;margin-top:22px}
+.lane{padding:4px 0 18px}
+.lane+.lane{border-top:1px solid var(--rule);padding-top:16px}
+.lh{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin-bottom:12px}
+.lh b{font:600 16px "Inter Tight",Inter,sans-serif}
+.lh em{font-style:normal;font-size:13px;color:var(--mute)}
+.track{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.track::before{content:"";position:absolute;left:calc(100% / (2 * var(--n,1)));right:calc(100% / (2 * var(--n,1)));top:11px;height:4px;border-radius:4px;background:var(--rule)}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;color:inherit;text-decoration:none;border-radius:10px;padding:0 2px 4px}
+.st:focus-visible,.item:target{outline:3px solid var(--c);outline-offset:3px}
+.st .dot{width:26px;height:26px;border-width:4px;background:var(--panel);display:grid;place-items:center;font:normal 700 10px Inter,sans-serif;color:var(--c)}
+.st[data-v=y] .dot{background:var(--c);color:var(--panel)}
+.st span{font-size:13px;line-height:1.3;max-width:12em;overflow-wrap:anywhere}
+.st small{font-size:12px;color:var(--mute);display:block}
+.st:hover span{text-decoration:underline}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px;margin-top:18px;align-items:start}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px clamp(14px,2vw,22px)}
+.box+.box{margin-top:18px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.step:first-of-type{border-top:0}
+.step b{font-weight:600}.step small{display:block;color:var(--mute);font-size:14px}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px "Inter Tight",Inter,sans-serif;background:var(--ink);color:var(--panel)}
+.refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.refs a{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;text-decoration:none;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px 0;border-top:1px solid var(--rule);border-radius:4px}
+.item:first-of-type{border-top:0}
+.item>.dot{width:22px;height:22px;border-width:4px;margin-top:3px}
+.item[data-v=y]>.dot{background:var(--c)}
+.head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.id{font:700 13px Inter,sans-serif;color:var(--mute)}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.chip.n{--c:var(--mute)}
+.where{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.where code{font:500 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--rule);padding:2px 7px;border-radius:6px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+dt{color:var(--mute);font-weight:500}dd{margin:0}
+.flist{list-style:none;margin:0;padding:0}
+.flist li{padding:8px 0;border-top:1px solid var(--rule);font-size:15px}
+.flist li:first-child{border-top:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tabs button{font:600 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--live);outline-offset:2px}
+.foot{color:var(--mute);font-size:13px;margin-top:18px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.pct{text-align:left}
+.track{grid-auto-flow:row;grid-auto-columns:auto;gap:0}
+.track::before{left:11px;right:auto;top:12px;bottom:12px;width:4px;height:auto}
+.st{flex-direction:row;text-align:left;align-items:flex-start;gap:12px;padding:5px 0}
+.st span{max-width:none}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<main class="band">
+  <div class="top">
+    <div>
+      <h1 id="title"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="pct"><span id="big"></span><small id="bigsub"></small></div>
+  </div>
+  <p class="lead" id="lead"></p>
+  <div class="bar" id="bar"></div>
+  <div class="legend" id="legend"></div>
+
+  <section class="map" aria-label="Map" id="lanes"></section>
+
+  <div class="cols">
+    <section class="box">
+      <h2 id="hItems"></h2>
+      <div class="tabs" id="tabs" role="group"></div>
+      <div id="items"></div>
+    </section>
+    <div>
+      <section class="box" id="orderBox"><h2 id="hOrder"></h2><div id="order"></div></section>
+      <section class="box" id="knownBox"><h2 id="hKnown"></h2><ul class="flist" id="known"></ul></section>
+      <section class="box" id="checkedBox"><h2 id="hChecked"></h2><ul class="flist" id="checked"></ul></section>
+    </div>
+  </div>
+  <p class="foot" id="foot"></p>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const T = {
+  en: {
+    bugs: { levels: { critical: 'Critical', medium: 'Medium', low: 'Low / risk' }, v: 'Verified in code', nv: 'Plausible, not traced', items: 'Findings', order: 'Fix order', known: 'Known, still open', checked: 'Checked, looks fine', all: 'All', big: n => n === 1 ? 'finding' : 'findings', bigsub: (n, c) => `${n} verified · ${c} critical`, what: 'Defect', scen: 'Scenario', fix: 'Fix', note: 'Note' },
+    ideas: { levels: { quick: 'Quick (≤ ½ day)', small: 'Small (~1 day)', larger: 'Larger (2+ days)' }, v: 'Base confirmed in code', nv: 'Base not confirmed', items: 'Ideas', order: 'Suggested order', known: 'Already planned', checked: 'Considered, left out', all: 'All', big: n => n === 1 ? 'idea' : 'ideas', bigsub: (n, c) => `${n} confirmed · ${c} quick`, what: 'What', scen: 'Why it pays', fix: 'Builds on', note: 'Note' },
+    effort: 'Effort', foot: 'Static report generated by codebase-scout.'
+  },
+  tr: {
+    bugs: { levels: { critical: 'Kritik', medium: 'Orta', low: 'Düşük / risk' }, v: 'Kodda doğrulandı', nv: 'Olası, izlenmedi', items: 'Bulgular', order: 'Düzeltme sırası', known: 'Bilinen, hâlâ açık', checked: 'Bakıldı, sorun yok', all: 'Tümü', big: () => 'bulgu', bigsub: (n, c) => `${n} doğrulandı · ${c} kritik`, what: 'Sorun', scen: 'Senaryo', fix: 'Çözüm', note: 'Not' },
+    ideas: { levels: { quick: 'Hızlı (≤ ½ gün)', small: 'Küçük (~1 gün)', larger: 'Büyük (2+ gün)' }, v: 'Dayanağı kodda doğrulandı', nv: 'Dayanağı doğrulanmadı', items: 'Fikirler', order: 'Önerilen sıra', known: 'Zaten planlı', checked: 'Düşünüldü, elendi', all: 'Tümü', big: () => 'fikir', bigsub: (n, c) => `${n} doğrulandı · ${c} hızlı`, what: 'Ne', scen: 'Neden değer', fix: 'Dayandığı', note: 'Not' },
+    effort: 'Efor', foot: 'codebase-scout tarafından üretilmiş statik rapor.'
+  }
+};
+const L = T[D.lang] || T.en, K = D.kind === 'ideas' ? 'ideas' : 'bugs', M = L[K];
+const COL = K === 'bugs' ? { critical: 'var(--bad)', medium: 'var(--rev)', low: 'var(--todo)' } : { quick: 'var(--done)', small: 'var(--rev)', larger: 'var(--todo)' };
+const LV = Object.keys(COL);
+const items = (D.items || []).map(i => ({ ...i, level: LV.includes(i.level) ? i.level : LV[2] }));
+const byId = Object.fromEntries(items.map(i => [i.id, i]));
+const lanes = (D.lanes && D.lanes.length ? D.lanes : [{ id: '_', name: '' }]).map(l => ({ ...l, items: items.filter(i => (i.lane || '_') === l.id) }));
+let filter = 'all';
+
+$('title').textContent = D.title || '';
+$('sub').textContent = D.scope || '';
+$('lead').textContent = D.summary || '';
+$('lead').hidden = !D.summary;
+const ver = items.filter(i => i.verified).length, top = items.filter(i => i.level === LV[0]).length;
+$('big').textContent = items.length;
+$('bigsub').textContent = M.big(items.length) + ' · ' + M.bigsub(ver, top);
+$('bar').innerHTML = LV.map(l => { const n = items.filter(i => i.level === l).length; return n ? `<i style="flex:${n};background:${COL[l]}" title="${esc(M.levels[l])}: ${n}"></i>` : ''; }).join('');
+$('legend').innerHTML = LV.map(l => `<span><i class="dot" style="--c:${COL[l]}"></i>${esc(M.levels[l])} · ${items.filter(i => i.level === l).length}</span>`).join('')
+  + `<span><i class="dot" style="--c:var(--mute);--fill:var(--mute)"></i>${esc(M.v)}</span><span><i class="dot" style="--c:var(--mute)"></i>${esc(M.nv)}</span>`;
+
+$('lanes').innerHTML = lanes.filter(l => l.items.length).map(l => {
+  const c = LV.map(v => l.items.filter(i => i.level === v).length);
+  return `<div class="lane"><div class="lh"><b>${esc(l.name || l.id)}</b><em>${l.items.length} · ${LV.map((v, k) => c[k] ? c[k] + ' ' + esc(M.levels[v].split(' (')[0].toLowerCase()) : '').filter(Boolean).join(', ')}${l.note ? ' · ' + esc(l.note) : ''}</em></div>
+  <div class="track" style="--n:${l.items.length}">${l.items.map(i => `<a class="st" href="#${esc(i.id)}" data-v="${i.verified ? 'y' : 'n'}" style="--c:${COL[i.level]}"><i class="dot">${esc(i.id)}</i><span>${esc(i.short || i.title)}<small>${esc(M.levels[i.level].split(' (')[0])}${i.effort ? ' · ' + esc(i.effort) : ''}</small></span></a>`).join('')}</div></div>`;
+}).join('');
+
+$('hItems').textContent = M.items;
+const tabs = [['all', M.all + ' · ' + items.length], ...LV.filter(l => items.some(i => i.level === l)).map(l => [l, M.levels[l].split(' (')[0] + ' · ' + items.filter(i => i.level === l).length])];
+function draw() {
+  $('tabs').innerHTML = tabs.map(([k, t]) => `<button type="button" id="f-${k}" data-k="${k}" aria-pressed="${filter === k}">${esc(t)}</button>`).join('');
+  const shown = items.filter(i => filter === 'all' || i.level === filter);
+  $('items').innerHTML = shown.map(i => {
+    const lane = lanes.find(l => l.id === i.lane);
+    const rows = [[M.what, i.what], [M.scen, i.scenario], [M.fix, i.fix], [L.effort, K === 'bugs' ? i.effort : ''], [M.note, i.note]].filter(r => r[1]);
+    return `<article class="item" id="${esc(i.id)}" data-v="${i.verified ? 'y' : 'n'}" style="--c:${COL[i.level]}"><i class="dot"></i><div>
+      <div class="head"><span class="id">${esc(i.id)}</span><h3>${esc(i.title)}</h3><span class="chip">${esc(M.levels[i.level].split(' (')[0])}</span>${K === 'ideas' && i.effort ? `<span class="chip n">${esc(i.effort)}</span>` : ''}${lane && lane.name ? `<span class="chip n">${esc(lane.name)}</span>` : ''}<span class="chip n">${esc(i.verified ? M.v : M.nv)}</span></div>
+      ${(i.where || []).length ? `<ul class="where">${i.where.map(w => `<li><code>${esc(w)}</code></li>`).join('')}</ul>` : ''}
+      <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div></article>`;
+  }).join('');
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.k; draw(); $('f-' + filter)?.focus(); });
+document.addEventListener('click', e => { const a = e.target.closest('a.st'); if (a && filter !== 'all') { filter = 'all'; draw(); } });
+draw();
+
+$('hOrder').textContent = M.order;
+$('order').innerHTML = (D.order || []).map((o, k) => `<div class="step"><span class="num">${k + 1}</span><div><b>${esc(o.title)}</b>${o.note ? `<small>${esc(o.note)}</small>` : ''}<div class="refs">${(o.items || []).filter(id => byId[id]).map(id => `<a href="#${esc(id)}" style="--c:${COL[byId[id].level]}">${esc(id)} ${esc(byId[id].short || '')}</a>`).join('')}</div></div></div>`).join('');
+$('orderBox').hidden = !(D.order || []).length;
+for (const [box, key, h] of [['knownBox', 'known', 'hKnown'], ['checkedBox', 'checked', 'hChecked']]) {
+  $(h).textContent = M[key];
+  $(key).innerHTML = (D[key] || []).map(t => `<li>${esc(t)}</li>`).join('');
+  $(box).hidden = !(D[key] || []).length;
+}
+$('foot').textContent = [D.generated, L.foot].filter(Boolean).join(' · ');
+addEventListener('claude:export', e => e.detail.setRows('#items', items.map(i => ({ ID: i.id, [M.items]: i.title, Level: M.levels[i.level], Where: (i.where || []).join(', '), [M.what]: i.what || '', [M.scen]: i.scenario || '', [M.fix]: i.fix || '', [L.effort]: i.effort || '', Verified: i.verified ? 'yes' : 'no' }))));
+}
+</script>
+</body>
+</html>

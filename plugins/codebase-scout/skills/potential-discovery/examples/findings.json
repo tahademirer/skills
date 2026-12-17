@@ -1,0 +1,39 @@
+{
+  "kind": "ideas",
+  "lang": "en",
+  "title": "Bookshelf quick wins",
+  "scope": "bookshelf @ 3f9c2ab · 2026-12-17 · api, worker, mobile",
+  "summary": "The book provider already returns page counts and series data that we drop. Reading progress and 'next in series' are a day each and give users a reason to come back.",
+  "generated": "2026-12-17",
+  "lanes": [
+    {"id": "api", "name": "API"},
+    {"id": "mobile", "name": "Mobile"}
+  ],
+  "items": [
+    {"id": "F1", "lane": "mobile", "level": "quick", "verified": true, "short": "Share a shelf",
+     "title": "Share a shelf as an image", "effort": "~0.5 day",
+     "where": ["mobile/src/screens/Shelf.tsx:30"],
+     "what": "A share button on a shelf that exports the cover grid as an image.",
+     "scenario": "Shelves are the most screenshotted screen; a branded image brings installs.",
+     "fix": "The cover grid already renders offscreen for the widget."},
+    {"id": "F2", "lane": "api", "level": "small", "verified": true, "short": "Reading progress",
+     "title": "Reading progress per book", "effort": "~1 day",
+     "where": ["worker/provider/client.go:77", "api/repo/book.go:12"],
+     "what": "Users log the page they are on and see a progress ring.",
+     "scenario": "Gives a daily reason to open the app.",
+     "fix": "page_count arrives in every provider response but is not stored."},
+    {"id": "F3", "lane": "api", "level": "larger", "verified": false, "short": "Next in series",
+     "title": "Suggest the next book in a series", "effort": "~2 days",
+     "where": ["worker/provider/client.go:81"],
+     "what": "After finishing a book, show the next one in its series.",
+     "scenario": "Turns a finished book into the next add.",
+     "fix": "series_id and position arrive in the provider response.",
+     "note": "Needs a series table."}
+  ],
+  "order": [
+    {"title": "This week", "note": "Visible, cheap", "items": ["F1", "F2"]},
+    {"title": "Next", "items": ["F3"]}
+  ],
+  "known": ["Goodreads import (docs/specs/import.md)"],
+  "checked": ["Social feed: too large for a quick win"]
+}
