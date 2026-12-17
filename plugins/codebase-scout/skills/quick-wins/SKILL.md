@@ -1,9 +1,9 @@
 ---
-name: potential-discovery
-description: Use when the user asks what could be built next, what quick wins or low-hanging features a project has, what potential is sitting unused in the codebase, or asks for feature ideas grounded in the existing code ("hızlıca geliştirilebilecek feature'lar", "what can we ship this week", "untapped potential", "feature opportunities").
+name: quick-wins
+description: Use when the user asks for quick wins, low-hanging fruit or what could be built next in a project, what potential is sitting unused in the codebase, or asks for feature ideas grounded in the existing code ("hızlıca geliştirilebilecek feature'lar", "what can we ship this week", "untapped potential", "feature opportunities").
 ---
 
-# Potential Discovery
+# Quick Wins
 
 ## Overview
 
@@ -21,7 +21,7 @@ Publishing needs the `claude-artifacts` MCP tools (`guide`, `publish_files`). Wi
 2. **Map units** (apps, packages) and the product: who the users are, the core loop, what makes it come back (read the README / CLAUDE.md / app screens list).
 3. **Fan out one `general-purpose` agent per unit, all in one message** (3 to 5), with the brief below.
 4. **Ground each idea.** Open the code it builds on (the response field, the endpoint, the detected transition, the TODO). Base opened and confirmed → `verified: true`; not opened (an agent's claim only) → `verified: false`. Whatever it still needs that does not exist (a table, a dependency, a provider call) goes in `note` and counts in its effort.
-5. **Estimate effort** from what you opened: `quick` ≤ ½ day, `small` ~1 day, `larger` 2+ days. Put the human estimate in `effort` ("~1 line", "~0.5 day").
+5. **Estimate effort** for AI-assisted implementation, from what you opened: `quick` ≤ a few hours, `small` ≤ 1 day, `larger` 1–2 days. Anything bigger is not a quick win: split it into a first shippable slice or leave it out. Put the human estimate in `effort` ("~1 line", "~0.5 day").
 6. **Order.** 2–4 steps in `order`: first what users will notice most for least effort, then what saves cost or unlocks other ideas. One line each on why.
 7. **Write `findings.json`** with `"kind": "ideas"` in the scratchpad, in the user's language; ids `F1…` by effort then impact. Per idea: `what` (the feature as the user sees it), `scenario` (why it pays: retention, cost, revenue, emptiness), `fix` (what it builds on, with file refs in `where`). Example: `examples/findings.json`.
 8. **Build and publish** with the shared builder:
@@ -37,7 +37,7 @@ READ-ONLY product-potential sweep of <unit> in <repo path>. Do not edit or commi
 Product in one line: <who uses it and the core loop>. Already planned, do NOT propose: <list>.
 Find features this code is one small step from, by these lenses: <pick from the table>.
 For each idea: what the user would see, why it pays, the exact existing code it builds on (file:line,
-endpoint, field), what is missing, effort estimate (≤½ day / ~1 day / 2+ days), confidence.
+endpoint, field), what is missing, effort estimate for AI-assisted work (≤ few hours / ≤ 1 day / 1–2 days), confidence.
 Under ~700 words.
 ```
 

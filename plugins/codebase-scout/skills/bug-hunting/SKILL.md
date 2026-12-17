@@ -11,7 +11,7 @@ A read-only sweep of a whole codebase that ends in a published claude.ai report 
 
 **Core principle:** a finding counts only if it points at a line and a concrete failure. Subagents report plausible bugs with the same confidence as real ones, so you open the cited line of every critical finding yourself before it goes in the report.
 
-For one diff use a code-review skill; for one known bug use systematic-debugging. For feature ideas use `potential-discovery` (same plugin); run both in one session if asked, sharing step 1.
+For one diff use a code-review skill; for one known bug use systematic-debugging. For feature ideas use `quick-wins` (same plugin); run both in one session if asked, sharing step 1.
 
 Publishing needs the `claude-artifacts` MCP tools (`guide`, `publish_files`). Without them, write `index.html` to the scratchpad, say it was not published, and give its path.
 

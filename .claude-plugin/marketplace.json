@@ -28,7 +28,7 @@
     },
     {
       "name": "codebase-scout",
-      "description": "Read-only sweeps of a whole codebase with parallel agents, each ending in a claude.ai report page: bug-hunting (verified bugs and risks by severity, with a fix order) and potential-discovery (quick-win features grounded in code that already exists).",
+      "description": "Read-only sweeps of a whole codebase with parallel agents, each ending in a claude.ai report page: bug-hunting (verified bugs and risks by severity, with a fix order) and quick-wins (quick-win features grounded in code that already exists).",
       "version": "0.1.0",
       "source": "./plugins/codebase-scout",
       "author": {

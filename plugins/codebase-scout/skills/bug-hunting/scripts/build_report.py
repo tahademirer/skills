@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the codebase-scout report page (bug hunt or potential discovery) from a findings JSON.
+"""Build the codebase-scout report page (bug hunt or quick wins) from a findings JSON.
 
 Usage:
     python3 build_report.py FINDINGS.json OUT_DIR
@@ -9,7 +9,7 @@ plan-runner's live-plan-progress board): conclusion, a unit x level triage matri
 act in, and a card per item grouped by level, filterable by unit and level. Prints the title to publish with, or exits non-zero
 with every problem in the JSON listed (fix them all, then rerun).
 
-FINDINGS.json (see ../examples/ and ../../potential-discovery/examples/):
+FINDINGS.json (see ../examples/ and ../../quick-wins/examples/):
 {
   "kind": "bugs" | "ideas",
   "lang": "en" | "tr",
