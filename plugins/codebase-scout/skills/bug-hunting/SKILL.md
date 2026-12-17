@@ -7,7 +7,7 @@ description: Use when the user asks to scan, audit, sweep or review a whole app 
 
 ## Overview
 
-A read-only sweep of a whole codebase that ends in a published claude.ai report page: findings as stations on one line per unit, coloured by severity, with a fix order and a card per finding.
+A read-only sweep of a whole codebase that ends in a published claude.ai report page: the conclusion first, a unit × severity triage matrix, a fix order, and a card per finding (palette and type of plan-runner's live-plan-progress).
 
 **Core principle:** a finding counts only if it points at a line and a concrete failure. Subagents report plausible bugs with the same confidence as real ones, so you open the cited line of every critical finding yourself before it goes in the report.
 
@@ -26,7 +26,7 @@ Publishing needs the `claude-artifacts` MCP tools (`guide`, `publish_files`). Wi
 4. **Run cheap static checks yourself**, in parallel with step 5: type checkers, `go vet`, linters, unit tests with `-race` where they need no services. Failures are findings.
 5. **Fan out one `general-purpose` agent per unit (or pair of small units), all in one message.** Not `Explore`: it locates code, it does not audit it. Each brief follows the template below. 3 to 5 agents.
 6. **Verify.** For every critical (and every medium you'd put in the fix order) open the cited lines yourself. Confirmed → `verified: true`. Not reproducible from the code → downgrade, mark `verified: false`, or drop. Never cite a line you have not seen.
-7. **Write `findings.json`** in the scratchpad (schema in `scripts/build_report.py`; example in `examples/findings.json`), in the user's language (`lang`). Ids `B1…` in severity order; `short` is a 2–4 word station label; `summary` states the conclusion and the first thing to fix.
+7. **Write `findings.json`** in the scratchpad (schema in `scripts/build_report.py`; example in `examples/findings.json`), in the user's language (`lang`). Ids `B1…` in severity order; `short` is a 2–4 word label for the matrix pill; `summary` states the conclusion and the first thing to fix.
 8. **Build and publish:**
    - `python3 <skill-dir>/scripts/build_report.py findings.json <scratch>/bugs` (it lists every schema problem; fix and rerun)
    - `guide` with `intent: "other"`, then `topic: "pages"`, if not yet read this session (the server requires it; ignore suggested types: this skill ships its own page)

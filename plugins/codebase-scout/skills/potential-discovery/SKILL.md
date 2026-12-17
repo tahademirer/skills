@@ -7,7 +7,7 @@ description: Use when the user asks what could be built next, what quick wins or
 
 ## Overview
 
-A read-only sweep for features the codebase is one small step away from, ending in a published claude.ai report page: ideas as stations on one line per unit, coloured by effort, with a suggested order and a card per idea.
+A read-only sweep for features the codebase is one small step away from, ending in a published claude.ai report page: the conclusion first, a unit × effort matrix, a suggested order, and a card per idea.
 
 **Core principle:** the best quick wins are already paid for: data the app fetches and drops, endpoints no screen calls, half-built flows, events it detects but never tells the user about. Every idea names the existing code it builds on, and you open that code before calling it cheap.
 

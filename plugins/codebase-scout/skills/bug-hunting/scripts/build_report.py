@@ -4,8 +4,9 @@
 Usage:
     python3 build_report.py FINDINGS.json OUT_DIR
 
-Writes OUT_DIR/index.html: a static page with the data embedded, in the same visual language
-as plan-runner's live-plan-progress board. Prints the title to publish with, or exits non-zero
+Writes OUT_DIR/index.html: a static report page with the data embedded (palette and type of
+plan-runner's live-plan-progress board): conclusion, a unit x level triage matrix, the order to
+act in, and a card per item grouped by level, filterable by unit and level. Prints the title to publish with, or exits non-zero
 with every problem in the JSON listed (fix them all, then rerun).
 
 FINDINGS.json (see ../examples/ and ../../potential-discovery/examples/):
@@ -18,7 +19,7 @@ FINDINGS.json (see ../examples/ and ../../potential-discovery/examples/):
   "generated": "2026-12-17",                 # optional, shown in the footer
   "lanes": [{"id": "api", "name": "API", "note": "optional"}],
   "items": [{
-     "id": "B1", "lane": "api", "title": "Full sentence title", "short": "2-4 word station label",
+     "id": "B1", "lane": "api", "title": "Full sentence title", "short": "2-4 word pill label",
      "level": "critical|medium|low"  (bugs)  |  "quick|small|larger"  (ideas),
      "verified": true,                       # bugs: line opened and confirmed; ideas: the code it builds on was opened
      "where": ["path/file.go:42"],
@@ -85,12 +86,12 @@ def main():
     if errs:
         sys.exit("findings JSON has problems:\n- " + "\n- ".join(errs))
     kind = d["kind"]
-    search = ("A static code-audit report: findings drawn as stations on lines, one line per part of the "
-              "codebase, coloured by severity, with a fix order and detailed cards below. Like a bug "
-              "triage board or security review summary." if kind == "bugs" else
-              "A static product-discovery report: feature ideas drawn as stations on lines, one line per "
-              "part of the codebase, coloured by effort, with a suggested order and detailed cards below. "
-              "Like an opportunity backlog or roadmap shortlist.")
+    search = ("A static code-audit report: the conclusion on top, a triage matrix of codebase parts against "
+              "severity with every finding as a coloured pill, a numbered fix order, and filterable cards "
+              "with file references, scenario and fix. Like a bug triage report or security review summary." if kind == "bugs" else
+              "A static product-discovery report: the conclusion on top, a matrix of codebase parts against "
+              "effort with every feature idea as a coloured pill, a numbered suggested order, and filterable "
+              "cards with what each builds on. Like an opportunity backlog or roadmap shortlist.")
     data = json.dumps(d, ensure_ascii=False).replace("</", "<\\/")
     page = (TEMPLATE.read_text(encoding="utf-8")
             .replace("__LANG__", html.escape(d.get("lang", "en")))
